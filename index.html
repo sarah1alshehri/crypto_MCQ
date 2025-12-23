@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCQ Interactive Quiz</title>
+<style>
+:root {
+  --bg:#f5f7fb; --card:#fff; --soft:#f0f4ff; --text:#1f2a37; --muted:#6b7280;
+  --ok:#16a34a; --bad:#dc2626; --btn:#2563eb; --btn2:#7c3aed;
+}
+body{font-family:Arial,sans-serif;background:var(--bg);margin:0;padding:18px;color:var(--text);}
+.wrap{max-width:980px;margin:0 auto;}
+.top{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.06);margin-bottom:14px;}
+h1{margin:0 0 6px 0;font-size:20px;line-height:1.3;}
+.note{margin:0;color:var(--muted);font-size:13px;}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;}
+button{border:none;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:700;}
+.shuffle{background:var(--btn2);color:#fff;}
+.reset{background:#111827;color:#fff;}
+.showall{background:var(--btn);color:#fff;}
+.score{margin-left:auto;font-weight:700;color:var(--muted);}
+.q{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.06);margin-bottom:12px;}
+.qbox{background:var(--soft);border-radius:12px;padding:12px;}
+.qtitle{margin:0;font-size:15px;}
+.opts{margin-top:10px;display:grid;gap:8px;}
+.optBtn{text-align:left;background:#fff;border:1px solid rgba(0,0,0,.08);padding:10px;border-radius:12px;font-weight:700;}
+.optBtn:hover{border-color:rgba(37,99,235,.6);}
+.result{margin-top:10px;font-weight:800;}
+.explain{margin-top:6px;padding:10px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.06);display:none;}
+.explain .ar{direction:rtl;text-align:right;font-size:14px;line-height:1.6;}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;margin-left:6px;vertical-align:middle;}
+.pill.ok{background:rgba(22,163,74,.12);color:var(--ok);}
+.pill.bad{background:rgba(220,38,38,.12);color:var(--bad);}
+.small{font-size:12px;color:var(--muted);margin-top:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Multiple Choice Interactive Quiz</h1>
+    <p class="note">• Choose A/B/C/D. After you answer, you’ll see a simple Arabic explanation. • Use Shuffle to mix questions.</p>
+    <div class="bar">
+      <button class="shuffle" onclick="shuffleQuestions()">🔀 Shuffle</button>
+      <button class="reset" onclick="resetQuiz()">♻️ Reset</button>
+      <button class="showall" onclick="toggleAllExplanations()">📘 Show/Hide all explanations</button>
+      <div class="score" id="scoreBox">Score: 0 / 0</div>
+    </div>
+    <div class="small">Questions and options are from your PDF. Answers are added for self-practice.</div>
+  </div>
+  <div id="quiz"></div>
+</div>
+
+<script>
+const ORIGINAL = [{"num": 1, "q": "Which of the following numbers are co-prime?", "opts": ["6 and 8", "9 and 27", "8 and 15", "12 and 18"], "ans": "C", "exp": "الأعداد المتباينة يكون الـGCD بينها = 1. (8,15) لا يشتركان بأي عامل > 1."}, {"num": 2, "q": "What is the value of Euler's Totient Function ϕ(8)?", "opts": ["4", "6", "8", "3"], "ans": "A", "exp": "ϕ(8)=عدد الأعداد الأصغر من 8 والمتباينة معه: {1,3,5,7} = 4."}, {"num": 3, "q": "Which prime numbers are expressed as 2^n − 1 ?", "opts": ["Fermat Primes", "Twin Primes", "Mersenne Primes", "Co-Prime Numbers"], "ans": "C", "exp": "أعداد ميرسن تُكتب 2^n − 1."}, {"num": 4, "q": "Which hashing algorithm produces a 512-bit output?", "opts": ["MD5", "SHA-256", "Whirlpool", "Tiger"], "ans": "C", "exp": "Whirlpool ناتجها 512 بت."}, {"num": 5, "q": "Which hash function allows variable output lengths?", "opts": ["SHA-1", "HAVAL", "Blake", "RIPEMD-160"], "ans": "B", "exp": "HAVAL تدعم أحجام خرج مختلفة."}, {"num": 6, "q": "What cryptographic concern does the Birthday Paradox address?", "opts": ["Hash collision probability", "Key generation", "Symmetric encryption flaws", "Timing attacks"], "ans": "A", "exp": "Birthday Paradox يشرح احتمال التصادمات (Collisions) في الهاش."}, {"num": 7, "q": "Which PRNG uses modular arithmetic for random number generation?", "opts": ["Fortuna", "Middle Square Method", "Lehmer RNG", "Yarrow"], "ans": "C", "exp": "Lehmer RNG نوع من المولدات الخطية يعتمد على عمليات mod."}, {"num": 8, "q": "What is the main improvement of Fortuna over Yarrow?", "opts": ["Faster random number generation", "Better entropy management", "Elliptic curve support", "Larger output size"], "ans": "B", "exp": "Fortuna تحسن إدارة/تجميع الإنتروبيا (مصادر العشوائية) بشكل أفضل."}, {"num": 9, "q": "What is a defining property of Galois Fields?", "opts": ["Finite number of elements", "Prime modulus only", "Infinite divisors", "Commutative multiplication"], "ans": "A", "exp": "حقل جالوا (Finite Field) عدد عناصره محدود (Finite)."}, {"num": 10, "q": "Which cryptographic method uses Galois Fields?", "opts": ["RSA", "Elliptic Curve Cryptography", "DES", "SHA-256"], "ans": "B", "exp": "ECC تعمل فوق حقول منتهية (مثل GF(p) أو GF(2^m))."}, {"num": 11, "q": "Which hashing algorithm does NTLM use for password hashing?", "opts": ["MD4", "SHA-256", "Blake", "MD5"], "ans": "A", "exp": "NTLM يستخدم MD4 لِـ NT hash."}, {"num": 12, "q": "What is the primary purpose of HMAC?", "opts": ["Encrypt messages", "Ensure message integrity and authentication", "Prevent brute-force attacks", "Accelerate encryption"], "ans": "B", "exp": "HMAC هدفه سلامة الرسالة + توثيق باستخدام مفتاح سري."}, {"num": 13, "q": "The primary role of salt in hashing is to:", "opts": ["Add randomness to prevent precomputed attacks", "Speed up hashing", "Generate public keys", "Strengthen symmetric encryption"], "ans": "A", "exp": "الـSalt يمنع جداول Rainbow ويجعل نفس كلمة المرور تنتج هاش مختلف."}, {"num": 14, "q": "What is the block size of Whirlpool?", "opts": ["128 bits", "256 bits", "512 bits", "64 bits"], "ans": "C", "exp": "Whirlpool تستخدم حجم كتلة 512 بت."}, {"num": 15, "q": "What makes Blake a unique hash function?", "opts": ["Tree-based structure", "160-bit output", "Optimized for 32-bit systems", "Fixed output size"], "ans": "A", "exp": "يُستخدم معها مفهوم/دعم الـTree hashing في بعض الاستخدامات للتجزئة المتوازية."}, {"num": 16, "q": "Key stretching is primarily used to:", "opts": ["Protect weak passwords", "Generate symmetric keys", "Speed up cryptography", "Prevent timing attacks"], "ans": "A", "exp": "Key stretching يزيد كلفة التخمين لكلمات المرور الضعيفة."}, {"num": 17, "q": "RSA security relies on:", "opts": ["Discrete log problem", "Integer factorization", "Hash collisions", "AES rounds"], "ans": "B", "exp": "RSA يعتمد على صعوبة تحليل n إلى p و q (factorization)."}, {"num": 18, "q": "Diffie–Hellman shared key is:", "opts": ["g^(a+b) mod p", "g^(ab) mod p", "a + b", "A · B"], "ans": "B", "exp": "المفتاح المشترك K = g^(ab) mod p."}, {"num": 19, "q": "MQV improves DH by adding:", "opts": ["Larger modulus", "Authentication", "Hashing", "Signatures only"], "ans": "B", "exp": "MQV يضيف خواص توثيق/مصادقة على مشاركة المفتاح."}, {"num": 20, "q": "In DSA, k must be:", "opts": ["Reused", "Public", "Random & secret", "Equal to 1"], "ans": "C", "exp": "k لازم يكون عشوائي وسري ولا يُعاد استخدامه."}, {"num": 21, "q": "ECC is preferred over RSA because:", "opts": ["Larger key size", "Lower security", "Smaller key with same security", "Uses no math"], "ans": "C", "exp": "ECC يعطي نفس الأمان بمفتاح أصغر."}, {"num": 22, "q": "ElGamal ciphertext contains:", "opts": ["One value", "Two values", "Three values", "Variable size"], "ans": "B", "exp": "ElGamal ينتج (c1,c2) قيمتين."}, {"num": 23, "q": "Cramer–Shoup is secure against:", "opts": ["Plaintext-only attacks", "Hash collisions", "Chosen-ciphertext attacks", "Timing attacks"], "ans": "C", "exp": "مصمم لمقاومة CCA."}, {"num": 24, "q": "MD5 output length is:", "opts": ["128 bits", "160 bits", "256 bits", "512 bits"], "ans": "A", "exp": "MD5 ناتجها 128 بت."}, {"num": 25, "q": "SHA-256 uses how many rounds?", "opts": ["32", "40", "64", "80"], "ans": "C", "exp": "SHA‑256 فيها 64 جولة."}, {"num": 26, "q": "BLAKE2 is known for being:", "opts": ["Slow but secure", "Fast and secure", "Deprecated", "Only for passwords"], "ans": "B", "exp": "BLAKE2 معروفة بالسرعة مع أمان قوي."}, {"num": 27, "q": "HMAC combines:", "opts": ["RSA + AES", "Key + Hash", "Key + Ciphertext", "Salt + Signature"], "ans": "B", "exp": "HMAC = مفتاح سري + دالة هاش."}, {"num": 28, "q": "PBKDF2 increases security by:", "opts": ["Smaller key size", "Many iterations", "Removing salt", "Using MD5"], "ans": "B", "exp": "تعتمد على تكرارات كثيرة لتبطئ التخمين."}, {"num": 29, "q": "Forward Secrecy protects:", "opts": ["Future sessions", "Past sessions", "Private key only", "Public parameters"], "ans": "B", "exp": "يحمي جلسات الماضي حتى لو تسرّب المفتاح الطويل لاحقًا."}, {"num": 30, "q": "YAK protocol provides:", "opts": ["Mutual authentication", "No authentication", "Only encryption", "Only integrity"], "ans": "A", "exp": "YAK بروتوكول تبادل مفاتيح مُوثّق مع مصادقة متبادلة."}, {"num": 31, "q": "ECC scalar multiplication is:", "opts": ["Repeated addition", "XOR of points", "Hashing points", "Division of points"], "ans": "A", "exp": "الضرب القياسي = جمع النقطة مع نفسها عدة مرات."}, {"num": 32, "q": "DH attacks are based on solving:", "opts": ["Factorization", "SHA-256", "Discrete log", "Linear algebra"], "ans": "C", "exp": "هجمات DH تعتمد على صعوبة اللوغاريتم المتقطع."}, {"num": 33, "q": "In ElGamal, randomness ensures:", "opts": ["Deterministic encryption", "Semantic security", "Public-key reuse", "No hashing needed"], "ans": "B", "exp": "العشوائية تجعل التشفير غير حتمي وتحقق Semantic Security."}, {"num": 34, "q": "Cramer–Shoup includes which extra value?", "opts": ["r", "v", "s", "h"], "ans": "B", "exp": "Ciphertext في Cramer–Shoup يتضمن قيمة إضافية v للتحقق."}, {"num": 35, "q": "SHA-256’s Ch function is based on:", "opts": ["XOR", "Majority vote", "Conditional bit selection", "Addition"], "ans": "C", "exp": "Ch تختار بتّات من x أو z حسب y (اختيار شرطي)."}, {"num": 36, "q": "The output of HMAC depends on:", "opts": ["Only the key", "Only the message", "Key and message", "Neither"], "ans": "C", "exp": "ناتج HMAC يعتمد على المفتاح والرسالة معًا."}];
+let questions = ORIGINAL.map(x => ({...x, user:null}));
+
+function escapeHtml(s){
+  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;");
+}
+
+function render(){
+  const quiz = document.getElementById('quiz');
+  quiz.innerHTML = '';
+  questions.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'q';
+    const letters = ['A','B','C','D'];
+    const optsHtml = item.opts.map((t,i)=>`
+      <button class="optBtn" onclick="answer(${idx}, '${letters[i]}')"><b>${letters[i]})</b> ${escapeHtml(t)}</button>
+    `).join('');
+    div.innerHTML = `
+      <div class="qbox">
+        <p class="qtitle"><b>Q${item.num}</b> — ${escapeHtml(item.q)}</p>
+        <div class="opts">${optsHtml}</div>
+        <div class="result" id="res${idx}"></div>
+        <div class="explain" id="exp${idx}">
+          <div class="ar">📘 ${escapeHtml(item.exp)}</div>
+        </div>
+      </div>
+    `;
+    quiz.appendChild(div);
+    if(item.user !== null) paintResult(idx);
+  });
+  updateScore();
+}
+
+function answer(idx, letter){
+  questions[idx].user = letter;
+  paintResult(idx);
+  updateScore();
+}
+
+function paintResult(idx){
+  const item = questions[idx];
+  const res = document.getElementById('res'+idx);
+  const exp = document.getElementById('exp'+idx);
+  const correct = (item.user === item.ans);
+  res.innerHTML = correct
+    ? `✔ Correct <span class="pill ok">Answer: ${item.ans}</span>`
+    : `✖ Wrong <span class="pill bad">Answer: ${item.ans}</span>`;
+  res.style.color = correct ? 'var(--ok)' : 'var(--bad)';
+  exp.style.display = 'block';
+}
+
+function updateScore(){
+  let answered=0, correct=0;
+  questions.forEach(q=>{
+    if(q.user !== null){answered++; if(q.user===q.ans) correct++;}
+  });
+  document.getElementById('scoreBox').textContent = `Score: ${correct} / ${answered}`;
+}
+
+function shuffleQuestions(){
+  for(let i=questions.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [questions[i],questions[j]]=[questions[j],questions[i]];
+  }
+  render();
+}
+
+function resetQuiz(){
+  questions = ORIGINAL.map(x => ({...x, user:null}));
+  render();
+}
+
+let showAll=false;
+function toggleAllExplanations(){
+  showAll=!showAll;
+  questions.forEach((q, idx)=>{
+    const exp=document.getElementById('exp'+idx);
+    if(exp) exp.style.display = showAll ? 'block' : (q.user!==null ? 'block' : 'none');
+  });
+}
+
+render();
+</script>
+</body>
+</html>
